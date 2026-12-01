@@ -7,23 +7,8 @@ local UIS = game:GetService("UserInputService")
 
 local player = Players.LocalPlayer
 
--- Parent the GUI to CoreGui (main core). Falls back to gethui() / PlayerGui
--- if CoreGui can't be written to in this environment.
-local function getGuiParent()
-    if type(gethui) == "function" then
-        local ok, hui = pcall(gethui)
-        if ok and hui then return hui end
-    end
-    local ok, coreGui = pcall(function() return game:GetService("CoreGui") end)
-    if ok and coreGui then
-        local test = Instance.new("Folder")
-        local canWrite = pcall(function() test.Parent = coreGui end)
-        test:Destroy()
-        if canWrite then return coreGui end
-    end
-    return player:WaitForChild("PlayerGui")
-end
-local guiParent = getGuiParent()
+-- Use normal Roblox player UI for keyboard focus.
+local guiParent = player:WaitForChild("PlayerGui")
 local env = (type(getgenv) == "function" and getgenv()) or _G
 local key = "PurpleCFrameSpeedCore"
 
@@ -139,12 +124,25 @@ speedBox.Text = "1"
 speedBox.PlaceholderText = ""
 speedBox.TextEditable = true
 speedBox.Active = true
+speedBox.Interactable = true
+speedBox.Selectable = true
+speedBox.ZIndex = 5
 speedBox.MultiLine = false
 speedBox.ClearTextOnFocus = false
 speedBox.Font = Enum.Font.GothamBold
 speedBox.TextSize = 17
 speedBox.Parent = content
 round(speedBox, 8)
+
+connect(speedBox.InputBegan, function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        task.defer(function()
+            if core.Running and not speedBox:IsFocused() then
+                speedBox:CaptureFocus()
+            end
+        end)
+    end
+end)
 
 local track = Instance.new("Frame")
 track.Size = UDim2.fromOffset(220, 10)
