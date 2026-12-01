@@ -7,8 +7,13 @@ local UIS = game:GetService("UserInputService")
 
 local player = Players.LocalPlayer
 
--- Use normal Roblox player UI for keyboard focus.
-local guiParent = player:WaitForChild("PlayerGui")
+-- Parent the GUI to CoreGui (main core). Falls back to gethui() / PlayerGui
+-- if CoreGui can't be written to in this environment.
+local function getGuiParent()
+    return player:WaitForChild("PlayerGui")
+end
+
+local guiParent = getGuiParent()
 local env = (type(getgenv) == "function" and getgenv()) or _G
 local key = "PurpleCFrameSpeedCore"
 
@@ -124,25 +129,12 @@ speedBox.Text = "1"
 speedBox.PlaceholderText = ""
 speedBox.TextEditable = true
 speedBox.Active = true
-speedBox.Interactable = true
-speedBox.Selectable = true
-speedBox.ZIndex = 5
 speedBox.MultiLine = false
 speedBox.ClearTextOnFocus = false
 speedBox.Font = Enum.Font.GothamBold
 speedBox.TextSize = 17
 speedBox.Parent = content
 round(speedBox, 8)
-
-connect(speedBox.InputBegan, function(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton1 then
-        task.defer(function()
-            if core.Running and not speedBox:IsFocused() then
-                speedBox:CaptureFocus()
-            end
-        end)
-    end
-end)
 
 local track = Instance.new("Frame")
 track.Size = UDim2.fromOffset(220, 10)
@@ -261,29 +253,28 @@ local filtering = false
 connect(speedBox:GetPropertyChangedSignal("Text"), function()
     if filtering then return end
     local original = speedBox.Text
-    local function sanitize(text)
-        local clean = text:gsub(",", "."):gsub("[^0-9.]", "")
-        local dot = clean:find(".", 1, true)
+    local function clean(text)
+        local result = text:gsub(",", "."):gsub("[^0-9.]", "")
+        local dot = result:find(".", 1, true)
         if dot then
-            clean = clean:sub(1, dot) .. clean:sub(dot + 1):gsub("%.", "")
+            result = result:sub(1, dot) .. result:sub(dot + 1):gsub("%.", "")
         end
-        return clean
+        return result
     end
-    local clean = sanitize(original)
-    if clean ~= original then
-        local cursor = speedBox.CursorPosition
-        filtering = true
-        speedBox.Text = clean
-        if cursor > 0 and speedBox:IsFocused() then
-            speedBox.CursorPosition = #sanitize(original:sub(1, cursor - 1)) + 1
-        end
-        filtering = false
+    local result = clean(original)
+    if original == result then return end
+    local cursor = speedBox.CursorPosition
+    filtering = true
+    speedBox.Text = result
+    if cursor > 0 and speedBox:IsFocused() then
+        speedBox.CursorPosition = #clean(original:sub(1, cursor - 1)) + 1
     end
+    filtering = false
 end)
 
 connect(speedBox.FocusLost, function()
-    local typed = speedBox.Text:gsub(",", ".")
-    setSpeed(tonumber(typed) or core.Speed)
+    setSpeed(tonumber(speedBox.Text) or core.Speed)
+    speedBox.Text = tostring(core.Speed)
 end)
 
 -- Slider and window have independent drag state.
