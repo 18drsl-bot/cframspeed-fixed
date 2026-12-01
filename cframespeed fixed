@@ -143,6 +143,19 @@ speedBox.TextSize = 17
 speedBox.Parent = content
 round(speedBox, 8)
 
+-- Numeric-only input, including pasted text. Allow one decimal separator.
+connect(speedBox:GetPropertyChangedSignal("Text"), function()
+    local typed = speedBox.Text
+    local filtered = typed:gsub(",", "."):gsub("[^0-9.]", "")
+    local dot = filtered:find(".", 1, true)
+    if dot then
+        filtered = filtered:sub(1, dot) .. filtered:sub(dot + 1):gsub("%.", "")
+    end
+    if typed ~= filtered then
+        speedBox.Text = filtered
+    end
+end)
+
 local track = Instance.new("Frame")
 track.Size = UDim2.fromOffset(220, 10)
 track.Position = UDim2.new(0.5, -110, 0, 60)
