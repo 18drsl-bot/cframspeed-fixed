@@ -7,8 +7,23 @@ local UIS = game:GetService("UserInputService")
 
 local player = Players.LocalPlayer
 
--- Use PlayerGui for normal Roblox TextBox keyboard focus.
-local guiParent = player:WaitForChild("PlayerGui")
+-- Parent the GUI to CoreGui (main core). Falls back to gethui() / PlayerGui
+-- if CoreGui can't be written to in this environment.
+local function getGuiParent()
+    if type(gethui) == "function" then
+        local ok, hui = pcall(gethui)
+        if ok and hui then return hui end
+    end
+    local ok, coreGui = pcall(function() return game:GetService("CoreGui") end)
+    if ok and coreGui then
+        local test = Instance.new("Folder")
+        local canWrite = pcall(function() test.Parent = coreGui end)
+        test:Destroy()
+        if canWrite then return coreGui end
+    end
+    return player:WaitForChild("PlayerGui")
+end
+local guiParent = getGuiParent()
 local env = (type(getgenv) == "function" and getgenv()) or _G
 local key = "PurpleCFrameSpeedCore"
 
@@ -120,13 +135,9 @@ speedBox.Size = UDim2.fromOffset(220, 36)
 speedBox.Position = UDim2.new(0.5, -110, 0, 4)
 speedBox.BackgroundColor3 = colors.panel
 speedBox.TextColor3 = colors.white
-speedBox.Text = "1"
-speedBox.PlaceholderText = "Enter Speed"
+speedBox.Text = ""
+speedBox.PlaceholderText = ""
 speedBox.ClearTextOnFocus = false
-speedBox.TextEditable = true
-speedBox.Active = true
-speedBox.Selectable = true
-speedBox.MultiLine = false
 speedBox.Font = Enum.Font.GothamBold
 speedBox.TextSize = 17
 speedBox.Parent = content
@@ -189,9 +200,7 @@ local function setSpeed(value)
     if not value or value ~= value then return end
     value = math.clamp(value, 0, 100)
     core.Speed = value
-    if not speedBox:IsFocused() then
-        speedBox.Text = tostring(value)
-    end
+    speedBox.Text = ""
     info.Text = "Speed: " .. tostring(value)
     local fraction = value / 100
     fill.Size = UDim2.fromScale(fraction, 1)
@@ -321,7 +330,6 @@ end)
 -- Apply extra movement while walking.
 connect(RunService.Heartbeat, function(dt)
     if not core.Running or core.Speed <= 0 then return end
-    if UIS:GetFocusedTextBox() then return end
     local character = player.Character
     local humanoid = character and character:FindFirstChildOfClass("Humanoid")
     local root = character and character:FindFirstChild("HumanoidRootPart")
