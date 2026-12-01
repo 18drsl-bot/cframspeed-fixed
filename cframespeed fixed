@@ -130,14 +130,17 @@ content.Size = UDim2.new(1, 0, 1, -45)
 content.BackgroundTransparency = 1
 content.Parent = frame
 
-local speedBox = Instance.new("TextLabel")
+local speedBox = Instance.new("TextBox")
 speedBox.Size = UDim2.fromOffset(220, 36)
 speedBox.Position = UDim2.new(0.5, -110, 0, 4)
 speedBox.BackgroundColor3 = colors.panel
 speedBox.TextColor3 = colors.white
 speedBox.Text = "1"
-speedBox.Active = false
-speedBox.Selectable = false
+speedBox.PlaceholderText = ""
+speedBox.TextEditable = true
+speedBox.Active = true
+speedBox.MultiLine = false
+speedBox.ClearTextOnFocus = false
 speedBox.Font = Enum.Font.GothamBold
 speedBox.TextSize = 17
 speedBox.Parent = content
@@ -191,7 +194,7 @@ local minus = button("−", UDim2.fromOffset(30, 163), UDim2.fromOffset(55, 35),
 local reset = button("RESET", UDim2.fromOffset(92, 163), UDim2.fromOffset(116, 35), content)
 local plus = button("+", UDim2.fromOffset(215, 163), UDim2.fromOffset(55, 35), content)
 
--- Numeric display; speed is changed with the slider and buttons.
+-- No rounding: the exact number you type is used (e.g. 1.23343).
 local function setSpeed(value)
     if type(value) == "string" then
         value = value:gsub(",", ".") -- allow 1,5 as well as 1.5
@@ -200,7 +203,9 @@ local function setSpeed(value)
     if not value or value ~= value then return end
     value = math.clamp(value, 0, 100)
     core.Speed = value
-    speedBox.Text = tostring(value)
+    if not speedBox:IsFocused() then
+        speedBox.Text = tostring(value)
+    end
     info.Text = "Speed: " .. tostring(value)
     local fraction = value / 100
     fill.Size = UDim2.fromScale(fraction, 1)
@@ -254,7 +259,34 @@ end
 holdSpeedButton(minus, -1)
 holdSpeedButton(plus, 1)
 connect(reset.MouseButton1Click, function() setSpeed(1) end)
+local filtering = false
+connect(speedBox:GetPropertyChangedSignal("Text"), function()
+    if filtering then return end
+    local original = speedBox.Text
+    local function sanitize(text)
+        local clean = text:gsub(",", "."):gsub("[^0-9.]", "")
+        local dot = clean:find(".", 1, true)
+        if dot then
+            clean = clean:sub(1, dot) .. clean:sub(dot + 1):gsub("%.", "")
+        end
+        return clean
+    end
+    local clean = sanitize(original)
+    if clean ~= original then
+        local cursor = speedBox.CursorPosition
+        filtering = true
+        speedBox.Text = clean
+        if cursor > 0 and speedBox:IsFocused() then
+            speedBox.CursorPosition = #sanitize(original:sub(1, cursor - 1)) + 1
+        end
+        filtering = false
+    end
+end)
 
+connect(speedBox.FocusLost, function()
+    local typed = speedBox.Text:gsub(",", ".")
+    setSpeed(tonumber(typed) or core.Speed)
+end)
 
 -- Slider and window have independent drag state.
 local sliderMouse = false
@@ -326,7 +358,7 @@ end)
 
 -- Apply extra movement while walking.
 connect(RunService.Heartbeat, function(dt)
-    if not core.Running or core.Speed <= 0 then return end
+    if not core.Running or core.Speed <= 0 or speedBox:IsFocused() then return end
     local character = player.Character
     local humanoid = character and character:FindFirstChildOfClass("Humanoid")
     local root = character and character:FindFirstChild("HumanoidRootPart")
