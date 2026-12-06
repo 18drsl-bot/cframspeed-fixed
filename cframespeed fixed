@@ -9,7 +9,29 @@ local player = Players.LocalPlayer
 
 -- Parent the GUI to CoreGui (main core). Falls back to gethui() / PlayerGui
 -- if CoreGui can't be written to in this environment.
+local function canParentTo(container)
+    if typeof(container) ~= "Instance" then return false end
+    return (pcall(function()
+        local probe = Instance.new("Folder")
+        probe.Parent = container
+        probe:Destroy()
+    end))
+end
+
 local function getGuiParent()
+    -- 1) CoreGui (main core)
+    local ok, coreGui = pcall(game.GetService, game, "CoreGui")
+    if ok and canParentTo(coreGui) then
+        return coreGui
+    end
+    -- 2) gethui() hidden container, if the environment provides one
+    if type(gethui) == "function" then
+        local okHui, hui = pcall(gethui)
+        if okHui and canParentTo(hui) then
+            return hui
+        end
+    end
+    -- 3) PlayerGui as the last resort
     return player:WaitForChild("PlayerGui")
 end
 
