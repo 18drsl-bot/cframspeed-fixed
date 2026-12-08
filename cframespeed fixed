@@ -382,3 +382,47 @@ connect(RunService.Heartbeat, function(dt)
 end)
 
 setSpeed(1)
+
+-- Changeable hide/show keybind inside the title bar
+local toggleKey = Enum.KeyCode.K
+local changingKey = false
+
+topBar.Size = UDim2.new(1, -140, 0, 42)
+title.TextSize = 15
+local hint = button("K to Hide", UDim2.new(1, -132, 0, 6), UDim2.fromOffset(86, 30), frame)
+hint.Name = "VisibilityHint"
+hint.TextScaled = true
+
+local function updateHint()
+    hint.Text = toggleKey.Name .. " to Hide"
+end
+
+connect(hint.MouseButton1Click, function()
+    changingKey = not changingKey
+    hint.BackgroundColor3 = changingKey and colors.accent or colors.panel
+    if changingKey then
+        hint.Text = "Press key..."
+    else
+        updateHint()
+    end
+end)
+
+connect(UIS.InputBegan, function(input, processed)
+    if input.UserInputType ~= Enum.UserInputType.Keyboard then return end
+    if changingKey then
+        if input.KeyCode == Enum.KeyCode.Unknown then return end
+        if input.KeyCode ~= Enum.KeyCode.Escape then
+            toggleKey = input.KeyCode
+        end
+        changingKey = false
+        hint.BackgroundColor3 = colors.panel
+        updateHint()
+        return
+    end
+    if processed or UIS:GetFocusedTextBox() then return end
+    if input.KeyCode == toggleKey then
+        frame.Visible = not frame.Visible
+    end
+end)
+
+updateHint()
