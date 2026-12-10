@@ -367,17 +367,20 @@ connect(minimize.MouseButton1Click, function()
     minimize.Text = minimized and "+" or "−"
 end)
 
--- Apply extra movement while walking.
+-- Apply extra movement only while grounded.
 connect(RunService.Heartbeat, function(dt)
     if not core.Running or core.Speed <= 0 or speedBox:IsFocused() then return end
     local character = player.Character
     local humanoid = character and character:FindFirstChildOfClass("Humanoid")
     local root = character and character:FindFirstChild("HumanoidRootPart")
-    if humanoid and root and humanoid.Health > 0 then
-        local direction = humanoid.MoveDirection
-        if direction.Magnitude > 0 then
-            root.CFrame = root.CFrame + direction * core.Speed * dt * 10
-        end
+    if not humanoid or not root or humanoid.Health <= 0 then return end
+    if humanoid.FloorMaterial == Enum.Material.Air then return end
+    local state = humanoid:GetState()
+    if state == Enum.HumanoidStateType.Jumping or state == Enum.HumanoidStateType.Freefall then return end
+    local direction = humanoid.MoveDirection
+    local horizontal = Vector3.new(direction.X, 0, direction.Z)
+    if horizontal.Magnitude > 0 then
+        root.CFrame = root.CFrame + horizontal * core.Speed * dt * 10
     end
 end)
 
