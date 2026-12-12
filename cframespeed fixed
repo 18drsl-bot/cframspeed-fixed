@@ -359,12 +359,9 @@ connect(UIS.InputEnded, function(input)
     if input == guiTouch then guiTouch = nil end
 end)
 
-local minimized = false
+-- "−" hides the whole menu; press the hide key (K by default) to bring it back.
 connect(minimize.MouseButton1Click, function()
-    minimized = not minimized
-    content.Visible = not minimized
-    frame.Size = UDim2.fromOffset(300, minimized and 42 or 268)
-    minimize.Text = minimized and "+" or "−"
+    frame.Visible = false
 end)
 
 -- Apply extra movement only while grounded.
